@@ -95,13 +95,12 @@ public class ArchiveLogServiceImpl implements ArchiveLogService {
 
     /**
      * 构建 IN 查询 SQL
+     * <p>DATA_ID 是字符类型，值必须加引号，否则在部分数据库上会因类型不匹配报错。</p>
      * @param requestIds 请求ID列表
      * @return SQL语句
      */
     private String buildInQuerySql(List<Long> requestIds) {
-        return "SELECT ID FROM ias_data_log WHERE DATA_ID IN (" + requestIds.stream()
-                .map(String::valueOf)
-                .collect(Collectors.joining(",")) +
-                ")";
+        String ids = requestIds.stream().map(id -> "'" + id + "'").collect(Collectors.joining(","));
+        return "SELECT ID FROM ias_data_log WHERE DATA_ID IN (" + ids + ") AND (DELETE_TYPE IS NULL OR DELETE_TYPE <> 1)";
     }
 }

@@ -14,6 +14,10 @@ import java.io.File;
 public class ArchiveRecordDto {
     private Long workflow;
     private Long requestId;
+    /**
+     * 归档方案id，用于区分同一流程的不同归档方案
+     */
+    private String channelId;
     private ArchiveResultStatus status;
     private String feedbackMsg;
     private String pushedTime;

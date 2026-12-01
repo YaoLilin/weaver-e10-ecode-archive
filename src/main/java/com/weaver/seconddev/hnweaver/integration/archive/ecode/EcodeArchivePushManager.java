@@ -130,6 +130,7 @@ public class EcodeArchivePushManager extends AbstractEcodeArchivePushManage {
         ArchiveRecordDto recordDto = new ArchiveRecordDto();
         recordDto.setRequestId(Long.valueOf(dataModel.getRequestId()));
         recordDto.setWorkflow(Long.valueOf(dataModel.getRequestId()));
+        recordDto.setChannelId(dataModel.getChannelId());
         recordDto.setPushedTime(DateUtil.format(new Date(), "yyyy-MM-dd HH:mm:ss"));
         recordDto.setStatus(ArchiveResultStatus.WAITING);
         recordDto.setArchivePackage(context.getPackageZip());

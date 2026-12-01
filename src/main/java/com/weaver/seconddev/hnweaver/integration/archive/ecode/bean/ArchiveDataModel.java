@@ -26,6 +26,10 @@ public class ArchiveDataModel {
     private String currentDatetime;
     private String workflowTypename;
     private String deptName;
+    /**
+     * 归档方案id，来自档案集成的归档方案，平台只放在请求顶层，不在表单数据包里
+     */
+    private String channelId;
 
 
     /**
@@ -80,6 +84,8 @@ public class ArchiveDataModel {
     public static ArchiveDataModel from(EcodePushRequest request) {
         Map<String, Object> outDataModel = request.getOutDataModel();
         JSONObject json = new JSONObject(outDataModel);
-        return json.toJavaObject(ArchiveDataModel.class);
+        ArchiveDataModel dataModel = json.toJavaObject(ArchiveDataModel.class);
+        dataModel.setChannelId(request.getChannelId());
+        return dataModel;
     }
 }

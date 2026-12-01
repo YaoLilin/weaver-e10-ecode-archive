@@ -1,74 +1,37 @@
 package com.weaver.seconddev.hnweaver.integration.archive.ecode.service.impl;
 
-import com.weaver.common.base.entity.result.WeaResult;
-import com.weaver.eteams.file.client.file.FileCapabilityParam;
-import com.weaver.eteams.file.client.file.FileCapabilityResult;
-import com.weaver.eteams.file.client.param.FileCovertParam;
-import com.weaver.eteams.file.client.remote.OfficialFileConvertService;
-import com.weaver.file.ud.api.FileDownloadService;
-import com.weaver.framework.rpc.annotation.RpcReference;
 import com.weaver.seconddev.hnweaver.integration.archive.ecode.bean.FileConvertParam;
 import com.weaver.seconddev.hnweaver.integration.archive.ecode.exception.FileConvertException;
 import com.weaver.seconddev.hnweaver.integration.archive.ecode.service.FileConverter;
 import com.weaver.seconddev.hnweaver.integration.archive.ecode.util.UserUtil;
-import com.weaver.teams.security.context.UserContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Paths;
-
 /**
+ * <p>保留档案模块文件转换接口，通过 common 转换器执行 WPS 转换。</p>
  * @author 姚礼林
- * @desc 使用wps对文件进行转换
- * @date 2025/8/19
- **/
+ */
 @Slf4j
 @RequiredArgsConstructor
 @Component
 public class WpsFileConverter implements FileConverter {
-    @RpcReference
-    private final OfficialFileConvertService fileConvertService;
-    private final FileDownloadService fileDownloadService;
+    private final com.weaver.seconddev.hnweaver.common.doc.WpsFileConverter commonWpsFileConverter;
     private final UserUtil userUtil;
 
+    /**
+     * <p>取得当前或配置用户后，将原附件交由公共转换器处理。</p>
+     * @param param 原附件、保存路径及目标格式
+     * @return 转换结果是否保存成功
+     */
     @Override
     public boolean convert(FileConvertParam param) {
-        log.info("转换文件，文件路径：{}，转换目标格式：{}", param.getFilePath(), param.getTargetFormat());
-        String convertedFileId = convertFile(param.getTargetFormat(), param.getFileId());
-        log.info("转换后的文件id：{}", convertedFileId);
-
-        InputStream inputStream = fileDownloadService.downloadFile(Long.parseLong(convertedFileId)).getInputStream();
         try {
-            Files.copy(inputStream, Paths.get(param.getSaveFilePath()));
-        } catch (IOException e) {
-            log.error("保存转换后的文件失败", e);
-            return false;
+            return commonWpsFileConverter.convert(param.getFileId(), param.getSaveFilePath(),
+                    param.getTargetFormat(), userUtil.getUser().getEmployeeId());
+        } catch (IllegalStateException exception) {
+            log.error("档案文件转换失败，文件ID：{}", param.getFileId(), exception);
+            throw new FileConvertException(exception.getMessage());
         }
-        log.info("文件保存成功，路径：{}", param.getSaveFilePath());
-
-        return true;
-    }
-
-    private String convertFile(String targetFormat, long fileId) {
-        FileCapabilityParam param = new FileCapabilityParam();
-        param.setOption("CONVERT");
-        param.setModule("doc");
-        param.setUserId(userUtil.getUser().getEmployeeId().toString());
-        FileCovertParam fileCovertParam = new FileCovertParam();
-        fileCovertParam.setTargetType(targetFormat);
-        param.setFileCovertParam(fileCovertParam);
-        param.setFileId(fileId);
-
-        WeaResult<FileCapabilityResult> result = fileConvertService.capabilityFile(param);
-        if (result.isFail()) {
-            throw new FileConvertException("文件转换失败，错误信息：" + result.getMsg());
-        }
-        log.info("文件转换成功");
-        FileCapabilityResult data = result.getData();
-        return data.getTargetFileId();
     }
 }
